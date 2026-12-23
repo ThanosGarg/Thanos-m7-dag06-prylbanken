@@ -1,6 +1,6 @@
 // Dag 6 · useReducer håller i Mina lån. (Dag 5: data från ett API.)
 // Steg 4 · UPPGIFT: byt de två raderna 'const lan' och 'const dispatch' mot useReducer(lanReducer, []). useEffect kör kod EFTER att komponenten ritats: här startar vi hämtningen.
-import { useEffect, useState } from "react";
+import { useEffect, useState, useReducer } from "react";
 import Layout from "./components/Layout.tsx";
 import Prylar from "./components/Prylar.tsx";
 import Filter from "./components/Filter.tsx";
@@ -11,18 +11,22 @@ import Felmeddelande from "./components/Felmeddelande.tsx";
 import { hamtaPrylar } from "./api/prylar.ts";
 import { toggleFavorit } from "./utils/favoriter.ts";
 import { filtreraPrylar, tomtFilter } from "./utils/filter.ts";
-import type { Filter as FilterTyp, Hamtning, Lan, LanAction } from "./types.ts";
+import { lanReducer } from "./utils/lanReducer.ts";
+import type { Filter as FilterTyp, Hamtning } from "./types.ts";
 
 export default function App() {
   const [favoriter, setFavoriter] = useState<number[]>([]);
+
   // useReducer: som useState, men ändringarna beskrivs som handlingar (actions) och samlas i EN reducer-funktion.
   // dispatch({ typ: "laggTill", pryl }) skickar en handling. Reducern räknar ut nästa state.
   // UPPGIFT: const [lan, dispatch] = useReducer(lanReducer, []);   (importera useReducer från react)
-  const lan: Lan[] = [];
-  const dispatch = (action: LanAction) => void action;
+  const [lan, dispatch] = useReducer(lanReducer, []);
+
   const [filter, setFilter] = useState<FilterTyp>(tomtFilter);
+
   // Ett state för hela hämtningen: laddar, fel eller klar (med data).
   const [hamtning, setHamtning] = useState<Hamtning>({ status: "laddar" });
+
   // Räknare som ändras vid "Försök igen". Ändras den körs effekten om.
   const [forsok, setForsok] = useState(0);
 
@@ -35,7 +39,9 @@ export default function App() {
       .catch((err: unknown) => {
         // Ett avbrott är inget riktigt fel: det händer med flit (t.ex. i StrictMode). Ignorera det.
         if (err instanceof DOMException && err.name === "AbortError") return;
-        const meddelande = err instanceof Error ? err.message : "Något gick fel";
+
+        const meddelande =
+          err instanceof Error ? err.message : "Något gick fel";
         setHamtning({ status: "fel", meddelande });
       });
 
@@ -56,21 +62,33 @@ export default function App() {
   // Tidiga returns per läge. TypeScript förstår att hamtning.prylar finns när status är "klar".
   function innehall() {
     if (hamtning.status === "laddar") return <Laddar />;
+
     if (hamtning.status === "fel") {
-      return <Felmeddelande meddelande={hamtning.meddelande} onForsokIgen={forsokIgen} />;
+      return (
+        <Felmeddelande
+          meddelande={hamtning.meddelande}
+          onForsokIgen={forsokIgen}
+        />
+      );
     }
 
     const synliga = filtreraPrylar(hamtning.prylar, filter);
+
     return (
       <>
         <Filter filter={filter} onChange={setFilter} />
+
         <p className="antal" aria-live="polite">
           Visar {synliga.length} av {hamtning.prylar.length} prylar
         </p>
+
         {synliga.length === 0 ? (
           <p>Inga prylar matchar dina filter.</p>
         ) : (
-          <Prylar prylar={synliga} favoriter={favoriter} lanadeIds={lan.map((l) => l.pryl.id)}
+          <Prylar
+            prylar={synliga}
+            favoriter={favoriter}
+            lanadeIds={lan.map((l) => l.pryl.id)}
             onLana={(pryl) => dispatch({ typ: "laggTill", pryl })}
             onToggleFavorit={hanteraToggle}
           />
@@ -83,6 +101,7 @@ export default function App() {
     <Layout antalFavoriter={favoriter.length}>
       {innehall()}
       <Lanelista lan={lan} dispatch={dispatch} />
+
       <Card rubrik="Så funkar det">
         <ol>
           <li>Hitta en pryl hos en granne.</li>

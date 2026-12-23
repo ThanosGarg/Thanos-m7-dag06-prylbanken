@@ -14,7 +14,13 @@ type PrylKortProps = {
   onToggleFavorit: (id: number) => void;
 };
 
-export default function PrylKort({ pryl, favorit, lanad, onLana, onToggleFavorit }: PrylKortProps) {
+export default function PrylKort({
+  pryl,
+  favorit,
+  lanad,
+  onLana,
+  onToggleFavorit,
+}: PrylKortProps) {
   return (
     <article className={styles.kort}>
       <div className={styles.bild} aria-hidden="true">
@@ -25,9 +31,13 @@ export default function PrylKort({ pryl, favorit, lanad, onLana, onToggleFavorit
       <p className={styles.agare}>Ägare: {pryl.agare}</p>
       <p className={styles.pris}>{formatPris(pryl.prisPerDag)} per dag</p>
       <StatusBadge ledig={pryl.ledig} />
+
       {/* UPPGIFT: Låna-knappen ska vara avstängd om prylen är utlånad ELLER redan finns i Mina lån (lanad),
           anropa onLana(pryl) vid klick och visa texten "I din lista" när lanad är true, annars "Låna". */}
-      <Button disabled={!pryl.ledig}>Låna</Button>
+      <Button disabled={!pryl.ledig || lanad} onClick={() => onLana(pryl)}>
+        {lanad ? "I din lista" : "Låna"}
+      </Button>
+
       {/* Favoritknapp: pressed berättar om den är nedtryckt. onClick anropar funktionen vi fick som prop. */}
       <Button
         variant="sekundar"
